@@ -31,6 +31,8 @@ module.exports.default =  (options) => {
     const httpRequest = httpRequestLib.request(requestOptions, (res) => {
       let rawData = '';
       res.setEncoding('utf8');
+      // once a response has started, a dropped connection is only reported here
+      res.on('error', reject);
       res.on('data', (chunk) => { rawData += chunk; });
       res.on('end', () => {
         if (res.statusCode < 200 || res.statusCode >= 300) {

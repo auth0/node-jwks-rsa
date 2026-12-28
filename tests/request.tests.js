@@ -1,3 +1,4 @@
+const http = require('http');
 const nock = require('nock');
 const { expect } = require('chai');
 const { request } = require('../src/wrappers');
@@ -85,6 +86,39 @@ describe('Request wrapper tests', () => {
         expect(err.code).to.eql(errorCode);
         done();
       });
+  });
+
+  describe('when the response is cut off after the headers', () => {
+    let server;
+
+    const listen = (handler) => new Promise((resolve) => {
+      server = http.createServer(handler).listen(0, '127.0.0.1', () => {
+        resolve(`http://127.0.0.1:${server.address().port}`);
+      });
+    });
+
+    afterEach((done) => {
+      server.closeAllConnections();
+      server.close(done);
+    });
+
+    it('should reject when the connection is closed', async () => {
+      const uri = await listen((req, res) => {
+        res.write('{"keys":[', () => res.destroy());
+      });
+
+      const err = await request({ uri }).then(() => null, (e) => e);
+      expect(err.code).to.equal('ECONNRESET');
+    });
+
+    it('should reject when the timeout is reached', async () => {
+      const uri = await listen((req, res) => {
+        res.write('{"keys":[');
+      });
+
+      const err = await request({ uri, timeout: 50 }).then(() => null, (e) => e);
+      expect(err.code).to.equal('ECONNRESET');
+    });
   });
 
   it('should set modify headers when specified in options', (done) => {
