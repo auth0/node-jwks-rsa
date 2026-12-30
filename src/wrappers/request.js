@@ -1,5 +1,6 @@
 const http = require('http');
 const https = require('https');
+const { urlToHttpOptions } = require('url');
 const ArgumentError = require('../errors/ArgumentError');
 
 module.exports.default =  (options) => {
@@ -14,8 +15,8 @@ module.exports.default =  (options) => {
     } catch (err) {
       throw new ArgumentError('Invalid JWKS URI: The provided URI is not a valid URL.');
     }
-    const { hostname, port, protocol, pathname, search } = url;
-    const path = pathname + search;
+    // Unlike `url.hostname`, this has no brackets around IPv6 addresses
+    const { hostname, port, protocol, path } = urlToHttpOptions(url);
 
     const requestOptions = {
       hostname,

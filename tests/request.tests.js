@@ -41,6 +41,15 @@ describe('Request wrapper tests', () => {
       .catch(done);
   });
 
+  it('should strip the brackets of an IPv6 uri', async () => {
+    nock('http://[::1]:3000').get('/jwks.json').reply(200, function () {
+      return { hostname: this.req.options.hostname };
+    });
+
+    const { hostname } = await request({ uri: 'http://[::1]:3000/jwks.json' });
+    expect(hostname).to.equal('::1');
+  });
+
   it('should handle errors', (done) => {
     const errorMsg = 'Server response error!!';
     nock(jwksHost)
